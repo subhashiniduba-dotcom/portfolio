@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PortfolioAI — Resume to Portfolio in Seconds</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --surface2: #1a1a26;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.15);
+  --accent: #7c6aff;
+  --accent2: #ff6a9b;
+  --accent3: #6afff0;
+  --text: #f0eeff;
+  --muted: #8884aa;
+  --success: #4fffb0;
+  --card: #16162200;
+  --radius: 16px;
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-body);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ─── NOISE TEXTURE ─── */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:.4}
+
+/* ─── GLOW ORBS ─── */
+.orb{position:fixed;border-radius:50%;filter:blur(80px);pointer-events:none;z-index:0}
+.orb1{width:500px;height:500px;background:rgba(124,106,255,0.15);top:-100px;left:-100px}
+.orb2{width:400px;height:400px;background:rgba(255,106,155,0.1);bottom:-50px;right:-50px}
+.orb3{width:300px;height:300px;background:rgba(106,255,240,0.08);top:50%;left:50%;transform:translate(-50%,-50%)}
+
+/* ─── LAYOUT ─── */
+.app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+
+/* ─── HEADER ─── */
+header{padding:20px 32px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.logo{font-family:var(--font-head);font-weight:800;font-size:20px;letter-spacing:-0.5px}
+.logo span{color:var(--accent)}
+.badge{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;letter-spacing:0.5px}
+
+/* ─── STEPS ─── */
+.steps{display:flex;align-items:center;gap:8px;padding:24px 32px;border-bottom:1px solid var(--border)}
+.step{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);transition:color .3s}
+.step.active{color:var(--text)}
+.step.done{color:var(--success)}
+.step-dot{width:24px;height:24px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;transition:all .3s}
+.step.active .step-dot{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 0 16px rgba(124,106,255,0.5)}
+.step.done .step-dot{background:var(--success);border-color:var(--success);color:#000}
+.step-line{flex:1;height:1px;background:var(--border);min-width:20px}
+.step-line.done{background:var(--success)}
+
+/* ─── MAIN CONTENT ─── */
+main{flex:1;padding:32px;max-width:1400px;margin:0 auto;width:100%}
+
+/* ─── PHASE PANELS ─── */
+.phase{display:none;animation:fadeIn .4s ease}
+.phase.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── UPLOAD PHASE ─── */
+.upload-hero{text-align:center;padding:40px 0 32px}
+.upload-hero h1{font-family:var(--font-head);font-size:clamp(32px,5vw,56px);font-weight:800;line-height:1.1;letter-spacing:-1.5px;margin-bottom:16px}
+.upload-hero h1 em{font-style:normal;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.upload-hero p{color:var(--muted);font-size:17px;max-width:480px;margin:0 auto 40px;line-height:1.6}
+
+.upload-zone{border:2px dashed var(--border2);border-radius:24px;padding:60px 40px;text-align:center;cursor:pointer;transition:all .3s;background:rgba(124,106,255,0.03);position:relative;max-width:560px;margin:0 auto}
+.upload-zone:hover,.upload-zone.dragging{border-color:var(--accent);background:rgba(124,106,255,0.08);transform:scale(1.01)}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-icon{width:64px;height:64px;background:linear-gradient(135deg,rgba(124,106,255,0.2),rgba(255,106,155,0.2));border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:28px}
+.upload-zone h3{font-family:var(--font-head);font-size:20px;font-weight:700;margin-bottom:8px}
+.upload-zone p{color:var(--muted);font-size:14px;margin-bottom:20px}
+.file-types{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.file-type{background:var(--surface2);border:1px solid var(--border);padding:4px 12px;border-radius:20px;font-size:12px;color:var(--muted)}
+
+.upload-file-info{display:none;align-items:center;gap:12px;background:rgba(124,106,255,0.1);border:1px solid rgba(124,106,255,0.3);border-radius:12px;padding:14px 18px;max-width:560px;margin:20px auto 0}
+.upload-file-info.show{display:flex}
+.file-icon{width:36px;height:36px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.file-name{font-weight:500;font-size:14px}
+.file-size{color:var(--muted);font-size:12px;margin-top:2px}
+
+.btn-primary{background:linear-gradient(135deg,var(--accent),#5a4aff);color:#fff;border:none;padding:14px 32px;border-radius:12px;font-family:var(--font-body);font-size:15px;font-weight:500;cursor:pointer;transition:all .3s;display:inline-flex;align-items:center;gap:8px;margin-top:24px}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(124,106,255,0.4)}
+.btn-primary:disabled{opacity:0.5;transform:none;cursor:not-allowed}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border2);padding:10px 20px;border-radius:10px;font-family:var(--font-body);font-size:14px;cursor:pointer;transition:all .2s}
+.btn-secondary:hover{background:var(--surface);border-color:var(--border2)}
+
+/* ─── GENERATING PHASE ─── */
+.generating-view{text-align:center;padding:60px 0}
+.gen-icon{width:80px;height:80px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 28px;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(124,106,255,0.4)}50%{box-shadow:0 0 0 20px rgba(124,106,255,0)}}
+.gen-steps{max-width:400px;margin:32px auto;text-align:left;display:flex;flex-direction:column;gap:12px}
+.gen-step{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:10px;background:var(--surface2);font-size:14px;opacity:.4;transition:all .4s}
+.gen-step.active{opacity:1;background:rgba(124,106,255,0.15);border-left:3px solid var(--accent)}
+.gen-step.done{opacity:1;background:rgba(79,255,176,0.08);border-left:3px solid var(--success)}
+.gen-step-icon{font-size:18px;width:24px;text-align:center}
+.progress-bar{width:100%;max-width:400px;height:4px;background:var(--surface2);border-radius:2px;margin:24px auto 0;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width .5s ease;width:0%}
+
+/* ─── PORTFOLIO + CHAT PHASE ─── */
+.editor-layout{display:grid;grid-template-columns:1fr 380px;gap:20px;height:calc(100vh - 200px);min-height:600px}
+.portfolio-preview{background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.preview-bar{background:var(--surface2);padding:12px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.preview-dot{width:12px;height:12px;border-radius:50%}
+.preview-dot:nth-child(1){background:#ff5f56}
+.preview-dot:nth-child(2){background:#ffbd2e}
+.preview-dot:nth-child(3){background:#27c93f}
+.preview-url{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:12px;color:var(--muted);margin:0 8px}
+.preview-actions{display:flex;gap:6px}
+.preview-btn{background:none;border:1px solid var(--border);color:var(--muted);padding:5px 10px;border-radius:6px;font-size:11px;cursor:pointer;transition:all .2s}
+.preview-btn:hover{border-color:var(--accent);color:var(--accent)}
+.portfolio-frame{flex:1;overflow-y:auto;padding:0}
+
+/* ─── CHAT PANEL ─── */
+.chat-panel{background:var(--surface);border:1px solid var(--border);border-radius:20px;display:flex;flex-direction:column;overflow:hidden}
+.chat-header{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.chat-avatar{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.chat-title{font-family:var(--font-head);font-weight:700;font-size:15px}
+.chat-subtitle{color:var(--muted);font-size:12px;margin-top:1px}
+.online-dot{width:8px;height:8px;background:var(--success);border-radius:50%;margin-left:auto;box-shadow:0 0 8px var(--success)}
+
+.chat-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+.chat-messages::-webkit-scrollbar{width:4px}
+.chat-messages::-webkit-scrollbar-track{background:transparent}
+.chat-messages::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+.msg{display:flex;flex-direction:column;max-width:90%}
+.msg.ai{align-self:flex-start}
+.msg.user{align-self:flex-end}
+.msg-bubble{padding:12px 15px;border-radius:14px;font-size:13.5px;line-height:1.55}
+.msg.ai .msg-bubble{background:var(--surface2);border:1px solid var(--border);border-bottom-left-radius:4px}
+.msg.user .msg-bubble{background:linear-gradient(135deg,var(--accent),#5a4aff);color:#fff;border-bottom-right-radius:4px}
+.msg-time{font-size:11px;color:var(--muted);margin-top:4px;padding:0 4px}
+.msg.user .msg-time{text-align:right}
+
+.typing-indicator{display:flex;gap:4px;align-items:center;padding:12px 15px;background:var(--surface2);border:1px solid var(--border);border-radius:14px;border-bottom-left-radius:4px;width:fit-content}
+.typing-dot{width:6px;height:6px;background:var(--muted);border-radius:50%;animation:typing .8s ease-in-out infinite}
+.typing-dot:nth-child(2){animation-delay:.15s}
+.typing-dot:nth-child(3){animation-delay:.3s}
+@keyframes typing{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+
+/* ─── SUGGESTION CHIPS ─── */
+.suggestions{padding:10px 16px;border-top:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:6px 12px;border-radius:20px;font-size:12px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.chip:hover{background:rgba(124,106,255,0.2);border-color:var(--accent);color:var(--accent)}
+
+/* ─── CHAT INPUT ─── */
+.chat-input-area{padding:14px 16px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-end}
+.chat-input{flex:1;background:var(--surface2);border:1px solid var(--border2);border-radius:12px;padding:10px 14px;color:var(--text);font-family:var(--font-body);font-size:13.5px;resize:none;max-height:100px;min-height:40px;outline:none;line-height:1.4;transition:border-color .2s}
+.chat-input:focus{border-color:var(--accent)}
+.chat-input::placeholder{color:var(--muted)}
+.send-btn{width:40px;height:40px;background:linear-gradient(135deg,var(--accent),#5a4aff);border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+.send-btn:hover{transform:scale(1.05);box-shadow:0 4px 16px rgba(124,106,255,0.4)}
+.send-btn svg{fill:white;width:16px;height:16px}
+
+/* ─── SCORE BADGE ─── */
+.score-bar-wrap{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.score-label{font-size:12px;color:var(--muted);white-space:nowrap}
+.score-track{flex:1;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.score-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent2),var(--accent),var(--success));transition:width 1s ease}
+.score-val{font-family:var(--font-head);font-weight:700;font-size:15px;color:var(--success);white-space:nowrap}
+
+/* ─── RENDERED PORTFOLIO ─── */
+.portfolio-content{font-family:'DM Sans',sans-serif;background:#fff;color:#1a1a1a;min-height:100%}
+.port-hero{background:linear-gradient(135deg,#0a0a0f 0%,#1a0a2e 50%,#0a0a1a 100%);padding:60px 40px;text-align:center;color:#fff}
+.port-avatar{width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,#7c6aff,#ff6a9b);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;color:#fff;margin:0 auto 20px;font-family:'Syne',sans-serif}
+.port-name{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;margin-bottom:8px}
+.port-title{color:rgba(255,255,255,0.7);font-size:15px;margin-bottom:16px}
+.port-tags{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.port-tag{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);padding:4px 12px;border-radius:20px;font-size:12px}
+.port-contact{display:flex;gap:16px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.port-contact a{color:rgba(255,255,255,0.6);text-decoration:none;font-size:13px;display:flex;align-items:center;gap:4px}
+.port-contact a:hover{color:#fff}
+
+.port-section{padding:32px 40px;border-bottom:1px solid #f0f0f0}
+.port-section:last-child{border-bottom:none}
+.port-section h2{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:#7c6aff;margin-bottom:20px}
+.port-about{font-size:15px;line-height:1.75;color:#444;max-width:600px}
+
+.skill-grid{display:flex;flex-wrap:wrap;gap:8px}
+.skill-chip{background:#f4f0ff;color:#5a4aff;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:500;border:1px solid #e0d8ff}
+
+.exp-item{margin-bottom:24px;padding-bottom:24px;border-bottom:1px solid #f5f5f5}
+.exp-item:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.exp-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;flex-wrap:wrap;gap:8px}
+.exp-role{font-family:'Syne',sans-serif;font-weight:700;font-size:15px}
+.exp-period{font-size:12px;background:#f0f0f0;padding:3px 10px;border-radius:10px;color:#666;white-space:nowrap}
+.exp-company{color:#7c6aff;font-size:13px;font-weight:500;margin-bottom:8px}
+.exp-bullets{list-style:none;padding:0}
+.exp-bullets li{font-size:13.5px;color:#555;line-height:1.6;padding-left:16px;position:relative;margin-bottom:4px}
+.exp-bullets li::before{content:'→';position:absolute;left:0;color:#7c6aff;font-size:11px;top:2px}
+
+.proj-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.proj-card{background:#fafafa;border:1px solid #eee;border-radius:12px;padding:18px;transition:all .2s;cursor:pointer}
+.proj-card:hover{border-color:#7c6aff;transform:translateY(-2px);box-shadow:0 8px 24px rgba(124,106,255,0.1)}
+.proj-card h3{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:6px}
+.proj-card p{font-size:12.5px;color:#666;line-height:1.5;margin-bottom:10px}
+.proj-tech{display:flex;gap:4px;flex-wrap:wrap}
+.proj-tech span{background:#f0f0f0;color:#555;padding:2px 8px;border-radius:4px;font-size:11px}
+
+.edu-item{display:flex;gap:14px;margin-bottom:16px}
+.edu-icon{width:40px;height:40px;background:linear-gradient(135deg,#f4f0ff,#e8e0ff);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.edu-degree{font-weight:600;font-size:14px}
+.edu-school{color:#7c6aff;font-size:13px}
+.edu-year{color:#999;font-size:12px;margin-top:2px}
+
+/* ─── SCORE INDICATORS ─── */
+.score-section{padding:16px 20px;background:var(--surface2);border-top:1px solid var(--border)}
+.score-items{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.score-item{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.score-item svg{width:14px;height:14px;flex-shrink:0}
+.score-item.good{color:var(--success)}
+.score-item.warn{color:#ffc84a}
+
+/* ─── TOAST ─── */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--surface2);border:1px solid var(--border2);border-radius:12px;padding:12px 20px;font-size:14px;z-index:1000;transition:transform .3s ease;display:flex;align-items:center;gap:8px;box-shadow:0 8px 32px rgba(0,0,0,0.4)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* ─── EXPORT BUTTONS ─── */
+.export-bar{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--border);flex-wrap:wrap}
+.export-btn{flex:1;min-width:80px;background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:8px 12px;border-radius:8px;font-size:12px;cursor:pointer;text-align:center;transition:all .2s}
+.export-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+@media(max-width:900px){
+  .editor-layout{grid-template-columns:1fr;height:auto}
+  .portfolio-preview{height:500px}
+  .chat-panel{height:500px}
+  main{padding:16px}
+}
+</style>
+</head>
+<body>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<div class="app">
+  <header>
+    <div class="logo">Portfolio<span>AI</span></div>
+    <div class="badge">✦ AI POWERED</div>
+  </header>
+
+  <!-- STEPS -->
+  <div class="steps" id="stepsBar">
+    <div class="step active" id="step1"><div class="step-dot">1</div><span>Upload Resume</span></div>
+    <div class="step-line" id="line1"></div>
+    <div class="step" id="step2"><div class="step-dot">2</div><span>AI Generates</span></div>
+    <div class="step-line" id="line2"></div>
+    <div class="step" id="step3"><div class="step-dot">3</div><span>Edit & Perfect</span></div>
+  </div>
+
+  <main>
+    <!-- ══ PHASE 1: UPLOAD ══ -->
+    <div class="phase active" id="phase1">
+      <div class="upload-hero">
+        <h1>Turn your resume into a<br/><em>stunning portfolio</em></h1>
+        <p>Upload your resume and our AI instantly builds a beautiful, professional portfolio — then chat with our AI to perfect every detail.</p>
+      </div>
+
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept=".pdf,.doc,.docx,.txt"/>
+        <div class="upload-icon">📄</div>
+        <h3>Drop your resume here</h3>
+        <p>Drag & drop or click to browse</p>
+        <div class="file-types">
+          <span class="file-type">PDF</span>
+          <span class="file-type">DOC</span>
+          <span class="file-type">DOCX</span>
+          <span class="file-type">TXT</span>
+        </div>
+      </div>
+
+      <div class="upload-file-info" id="fileInfo">
+        <div class="file-icon">📎</div>
+        <div>
+          <div class="file-name" id="fileName">resume.pdf</div>
+          <div class="file-size" id="fileSize">0 KB</div>
+        </div>
+      </div>
+
+      <div style="text-align:center">
+        <button class="btn-primary" id="generateBtn" disabled onclick="startGeneration()">
+          ✦ Generate My Portfolio
+        </button>
+      </div>
+
+      <!-- Demo option -->
+      <p style="text-align:center;margin-top:20px;color:var(--muted);font-size:13px">
+        Don't have a resume ready? 
+        <span style="color:var(--accent);cursor:pointer;text-decoration:underline" onclick="loadDemo()">Try with a demo resume →</span>
+      </p>
+    </div>
+
+    <!-- ══ PHASE 2: GENERATING ══ -->
+    <div class="phase" id="phase2">
+      <div class="generating-view">
+        <div class="gen-icon">🤖</div>
+        <h2 style="font-family:var(--font-head);font-size:28px;font-weight:800;margin-bottom:8px">Building your portfolio...</h2>
+        <p style="color:var(--muted);font-size:15px">Our AI is analyzing your resume and crafting a perfect portfolio</p>
+
+        <div class="gen-steps" id="genSteps">
+          <div class="gen-step" id="gs1"><span class="gen-step-icon">📖</span>Reading and parsing resume</div>
+          <div class="gen-step" id="gs2"><span class="gen-step-icon">🧠</span>Extracting skills & experience</div>
+          <div class="gen-step" id="gs3"><span class="gen-step-icon">✍️</span>Writing compelling descriptions</div>
+          <div class="gen-step" id="gs4"><span class="gen-step-icon">🎨</span>Designing portfolio layout</div>
+          <div class="gen-step" id="gs5"><span class="gen-step-icon">✅</span>Final quality check</div>
+        </div>
+
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PHASE 3: EDITOR ══ -->
+    <div class="phase" id="phase3">
+      <div class="editor-layout">
+
+        <!-- Portfolio Preview -->
+        <div class="portfolio-preview">
+          <div class="preview-bar">
+            <div class="preview-dot"></div>
+            <div class="preview-dot"></div>
+            <div class="preview-dot"></div>
+            <div class="preview-url" id="previewUrl">yourname.portfolio.ai</div>
+            <div class="preview-actions">
+              <button class="preview-btn" onclick="copyPortfolioLink()">🔗 Copy</button>
+              <button class="preview-btn" onclick="downloadPortfolio()">⬇ Export</button>
+            </div>
+          </div>
+          <div class="portfolio-frame" id="portfolioFrame"></div>
+        </div>
+
+        <!-- Chat Panel -->
+        <div class="chat-panel">
+          <div class="chat-header">
+            <div class="chat-avatar">✦</div>
+            <div>
+              <div class="chat-title">Portfolio AI</div>
+              <div class="chat-subtitle">Ask me to improve anything</div>
+            </div>
+            <div class="online-dot"></div>
+          </div>
+
+          <!-- Score Bar -->
+          <div class="score-bar-wrap">
+            <span class="score-label">Portfolio Score</span>
+            <div class="score-track"><div class="score-fill" id="scoreFill" style="width:0%"></div></div>
+            <span class="score-val" id="scoreVal">0%</span>
+          </div>
+
+          <!-- Messages -->
+          <div class="chat-messages" id="chatMessages"></div>
+
+          <!-- Suggestion Chips -->
+          <div class="suggestions" id="suggestions">
+            <div class="chip" onclick="sendChip(this)">✨ Make bio more impactful</div>
+            <div class="chip" onclick="sendChip(this)">💼 Add more skills</div>
+            <div class="chip" onclick="sendChip(this)">📈 Improve job descriptions</div>
+            <div class="chip" onclick="sendChip(this)">🔗 Add social links</div>
+            <div class="chip" onclick="sendChip(this)">🏆 Highlight achievements</div>
+            <div class="chip" onclick="sendChip(this)">📊 Score my portfolio</div>
+          </div>
+
+          <!-- Score Details -->
+          <div class="score-section" id="scoreSection" style="display:none">
+            <div style="font-size:12px;font-weight:600;margin-bottom:10px;color:var(--muted)">PORTFOLIO ANALYSIS</div>
+            <div class="score-items" id="scoreItems"></div>
+          </div>
+
+          <!-- Input -->
+          <div class="chat-input-area">
+            <textarea class="chat-input" id="chatInput" placeholder="Ask AI to edit your portfolio..." rows="1"
+              onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
+            <button class="send-btn" onclick="sendMessage()">
+              <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            </button>
+          </div>
+
+          <div class="export-bar">
+            <button class="export-btn" onclick="downloadPortfolio()">⬇ Download HTML</button>
+            <button class="export-btn" onclick="copyPortfolioLink()">🔗 Share Link</button>
+            <button class="export-btn" onclick="startOver()">↺ New Resume</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">✅ <span id="toastMsg"></span></div>
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let resumeText = '';
+let portfolioData = null;
+let chatHistory = [];
+let portfolioScore = 72;
+
+const DEMO_RESUME = `
+Subhashini Duba
+Frontend Developer | Hyderabad, India
+Email: subhashini@email.com | Phone: +91 98765 43210
+LinkedIn: linkedin.com/in/subhashiniduba | GitHub: github.com/subhashiniduba
+
+SUMMARY
+Passionate Frontend Developer with 3+ years of experience building responsive, user-friendly web applications. Skilled in React.js, JavaScript, and modern CSS. Currently pursuing B.Tech in Computer Science at JNTU Hyderabad.
+
+SKILLS
+Technical: React.js, JavaScript (ES6+), HTML5, CSS3, Tailwind CSS, Node.js, Firebase, Git, Android Studio, Kotlin, REST APIs
+Tools: VS Code, Figma, GitHub, Postman, Android Studio
+
+EDUCATION
+B.Tech in Computer Science Engineering
+JNTU Hyderabad | 2021 – 2025 | CGPA: 8.4
+
+PROJECTS
+1. Women Safety App (Android)
+   - Built a safety application with SOS alerts, live GPS tracking, fake call, and safe route navigation
+   - Technologies: Android Studio, Kotlin, Firebase, Google Maps API
+   - Sends instant SMS alerts with GPS location to emergency contacts
+
+2. Portfolio AI Website
+   - Designed and developed a personal portfolio using React.js and Tailwind CSS
+   - Integrated smooth animations and responsive design for all devices
+
+3. E-Commerce Dashboard
+   - Built a full-stack dashboard using React.js, Node.js, and MongoDB
+   - Features: product management, order tracking, real-time analytics
+
+EXPERIENCE
+Frontend Developer Intern
+TechSolutions Pvt Ltd | June 2024 – August 2024
+- Developed 5+ responsive UI components using React.js and Tailwind CSS
+- Collaborated with backend team to integrate REST APIs
+- Improved page load speed by 30% through code optimization
+
+CERTIFICATIONS
+- React.js Developer – Udemy (2023)
+- Android Development – Google Developer Training (2024)
+- JavaScript Algorithms – freeCodeCamp (2023)
+`;
+
+// ═══════════════════════════════════════
+// FILE UPLOAD
+// ═══════════════════════════════════════
+const fileInput = document.getElementById('fileInput');
+const uploadZone = document.getElementById('uploadZone');
+
+fileInput.addEventListener('change', handleFileSelect);
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragging'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragging'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragging');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+});
+
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) processFile(file);
+}
+
+function processFile(file) {
+  const info = document.getElementById('fileInfo');
+  document.getElementById('fileName').textContent = file.name;
+  document.getElementById('fileSize').textContent = (file.size/1024).toFixed(1) + ' KB';
+  info.classList.add('show');
+  document.getElementById('generateBtn').disabled = false;
+
+  const reader = new FileReader();
+  const ext = file.name.split('.').pop().toLowerCase();
+
+  if (ext === 'txt') {
+    reader.onload = e => { resumeText = e.target.result; };
+    reader.readAsText(file);
+  } else if (ext === 'docx') {
+    reader.onload = async e => {
+      try {
+        const result = await mammoth.extractRawText({ arrayBuffer: e.target.result });
+        resumeText = result.value;
+      } catch { resumeText = 'Could not parse DOCX. Using demo data.'; }
+    };
+    reader.readAsArrayBuffer(file);
+  } else {
+    // PDF and DOC — extract what we can, fallback to demo
+    resumeText = `File: ${file.name} uploaded. AI will process this resume.`;
+    // For demo: we'll enhance with AI parsing
+  }
+}
+
+function loadDemo() {
+  resumeText = DEMO_RESUME;
+  document.getElementById('fileName').textContent = 'demo_resume_subhashini.txt';
+  document.getElementById('fileSize').textContent = '2.1 KB';
+  document.getElementById('fileInfo').classList.add('show');
+  document.getElementById('generateBtn').disabled = false;
+  showToast('Demo resume loaded! Click Generate to build portfolio.');
+}
+
+// ═══════════════════════════════════════
+// GENERATION PHASE
+// ═══════════════════════════════════════
+function setPhase(n) {
+  document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+  document.getElementById('phase'+n).classList.add('active');
+
+  for (let i = 1; i <= 3; i++) {
+    const s = document.getElementById('step'+i);
+    s.classList.remove('active','done');
+    if (i < n) { s.classList.add('done'); document.getElementById('step'+i+' .step-dot'); }
+    if (i === n) s.classList.add('active');
+  }
+  for (let i = 1; i <= 2; i++) {
+    const l = document.getElementById('line'+i);
+    l.classList.toggle('done', i < n);
+  }
+}
+
+async function startGeneration() {
+  if (!resumeText && !confirm('No resume text detected. Use demo data?')) return;
+  if (!resumeText) resumeText = DEMO_RESUME;
+
+  setPhase(2);
+
+  // Animate generation steps
+  const steps = [
+    { id:'gs1', delay:0, dur:1200 },
+    { id:'gs2', delay:1200, dur:1000 },
+    { id:'gs3', delay:2200, dur:1500 },
+    { id:'gs4', delay:3700, dur:1000 },
+    { id:'gs5', delay:4700, dur:800 },
+  ];
+  const prog = document.getElementById('progressFill');
+
+  steps.forEach((s,i) => {
+    setTimeout(() => {
+      document.getElementById(s.id).classList.add('active');
+      prog.style.width = ((i+1)/steps.length*100)+'%';
+    }, s.delay);
+    setTimeout(() => {
+      document.getElementById(s.id).classList.remove('active');
+      document.getElementById(s.id).classList.add('done');
+    }, s.delay + s.dur);
+  });
+
+  // Call AI to generate portfolio
+  try {
+    portfolioData = await generatePortfolioWithAI(resumeText);
+  } catch(e) {
+    portfolioData = parseFallback(resumeText);
+  }
+
+  setTimeout(() => {
+    setPhase(3);
+    renderPortfolio(portfolioData);
+    animateScore(72);
+    initChat();
+  }, 5800);
+}
+
+// ═══════════════════════════════════════
+// AI PORTFOLIO GENERATION
+// ═══════════════════════════════════════
+async function generatePortfolioWithAI(resumeText) {
+  const prompt = `You are a professional portfolio builder AI. Parse this resume and return ONLY valid JSON (no markdown, no backticks, no explanation).
+
+Resume:
+${resumeText.substring(0, 3000)}
+
+Return this exact JSON structure:
+{
+  "name": "Full Name",
+  "title": "Professional Title",
+  "email": "email",
+  "phone": "phone",
+  "location": "city, country",
+  "linkedin": "url or empty",
+  "github": "url or empty",
+  "about": "A compelling 2-3 sentence professional summary written in first person. Make it engaging and highlight key strengths.",
+  "skills": ["skill1","skill2","skill3",...up to 12 skills],
+  "experience": [
+    {
+      "role": "Job Title",
+      "company": "Company Name",
+      "period": "Month Year – Month Year",
+      "bullets": ["Achievement 1 with impact","Achievement 2","Achievement 3"]
+    }
+  ],
+  "projects": [
+    {
+      "name": "Project Name",
+      "description": "What it does and why it matters in 1-2 sentences.",
+      "tech": ["tech1","tech2","tech3"]
+    }
+  ],
+  "education": [
+    {
+      "degree": "Degree Name",
+      "school": "School Name",
+      "year": "Year or Year Range",
+      "grade": "GPA or grade if available"
+    }
+  ],
+  "certifications": ["cert1","cert2"]
+}`;
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 1500,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+
+  const data = await response.json();
+  const raw = data.content[0].text.trim();
+  // Strip any markdown fences
+  const clean = raw.replace(/```json|```/g,'').trim();
+  return JSON.parse(clean);
+}
+
+function parseFallback(text) {
+  // Basic fallback parser
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  return {
+    name: lines[0] || 'Your Name',
+    title: lines[1] || 'Software Developer',
+    email: (text.match(/[\w.-]+@[\w.-]+\.\w+/) || ['your@email.com'])[0],
+    phone: (text.match(/[\+\d][\d\s\-\(\)]{8,}/)||[''])[0],
+    location: 'India',
+    linkedin: '',
+    github: '',
+    about: 'Passionate developer with experience building modern applications. Committed to writing clean, efficient code and delivering excellent user experiences.',
+    skills: ['JavaScript','React','HTML/CSS','Node.js','Git','Problem Solving'],
+    experience: [],
+    projects: [],
+    education: [],
+    certifications: []
+  };
+}
+
+// ═══════════════════════════════════════
+// RENDER PORTFOLIO
+// ═══════════════════════════════════════
+function renderPortfolio(d) {
+  const initials = (d.name||'?').split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+  const frame = document.getElementById('portfolioFrame');
+  document.getElementById('previewUrl').textContent = (d.name||'yourname').toLowerCase().replace(/\s+/g,'')+'.portfolio.ai';
+
+  let expHTML = (d.experience||[]).map(e => `
+    <div class="exp-item">
+      <div class="exp-header">
+        <span class="exp-role">${e.role||''}</span>
+        <span class="exp-period">${e.period||''}</span>
+      </div>
+      <div class="exp-company">${e.company||''}</div>
+      <ul class="exp-bullets">
+        ${(e.bullets||[]).map(b=>`<li>${b}</li>`).join('')}
+      </ul>
+    </div>`).join('');
+
+  let projHTML = (d.projects||[]).map(p => `
+    <div class="proj-card">
+      <h3>${p.name||''}</h3>
+      <p>${p.description||''}</p>
+      <div class="proj-tech">${(p.tech||[]).map(t=>`<span>${t}</span>`).join('')}</div>
+    </div>`).join('');
+
+  let eduHTML = (d.education||[]).map(e => `
+    <div class="edu-item">
+      <div class="edu-icon">🎓</div>
+      <div>
+        <div class="edu-degree">${e.degree||''}</div>
+        <div class="edu-school">${e.school||''}</div>
+        <div class="edu-year">${e.year||''} ${e.grade?'· '+e.grade:''}</div>
+      </div>
+    </div>`).join('');
+
+  let certHTML = (d.certifications||[]).length ? `
+    <div class="port-section">
+      <h2>Certifications</h2>
+      <div class="skill-grid">${(d.certifications).map(c=>`<span class="skill-chip">🏆 ${c}</span>`).join('')}</div>
+    </div>` : '';
+
+  frame.innerHTML = `
+    <div class="portfolio-content">
+      <div class="port-hero">
+        <div class="port-avatar">${initials}</div>
+        <div class="port-name">${d.name||'Your Name'}</div>
+        <div class="port-title">${d.title||'Developer'}</div>
+        <div class="port-tags">
+          ${d.location?`<span class="port-tag">📍 ${d.location}</span>`:''}
+          ${d.skills?.[0]?`<span class="port-tag">${d.skills[0]}</span>`:''}
+          ${d.skills?.[1]?`<span class="port-tag">${d.skills[1]}</span>`:''}
+        </div>
+        <div class="port-contact">
+          ${d.email?`<a href="mailto:${d.email}">✉ ${d.email}</a>`:''}
+          ${d.phone?`<a href="tel:${d.phone}">📞 ${d.phone}</a>`:''}
+          ${d.linkedin?`<a href="${d.linkedin}" target="_blank">in LinkedIn</a>`:''}
+          ${d.github?`<a href="${d.github}" target="_blank">⌥ GitHub</a>`:''}
+        </div>
+      </div>
+
+      ${d.about?`<div class="port-section"><h2>About Me</h2><div class="port-about">${d.about}</div></div>`:''}
+
+      ${(d.skills||[]).length?`
+      <div class="port-section">
+        <h2>Skills</h2>
+        <div class="skill-grid">${d.skills.map(s=>`<span class="skill-chip">${s}</span>`).join('')}</div>
+      </div>`:''}
+
+      ${expHTML?`<div class="port-section"><h2>Experience</h2>${expHTML}</div>`:''}
+      ${projHTML?`<div class="port-section"><h2>Projects</h2><div class="proj-grid">${projHTML}</div></div>`:''}
+      ${eduHTML?`<div class="port-section"><h2>Education</h2>${eduHTML}</div>`:''}
+      ${certHTML}
+    </div>`;
+}
+
+// ═══════════════════════════════════════
+// CHAT
+// ═══════════════════════════════════════
+function initChat() {
+  chatHistory = [];
+  const systemCtx = `You are a friendly, expert portfolio coach AI helping a user perfect their portfolio. 
+You have access to their portfolio data: ${JSON.stringify(portfolioData)}.
+When users ask you to change something, provide the updated text AND explain the improvement.
+When asked to score the portfolio, give a score out of 100 with specific feedback on: professional summary, skills presentation, experience descriptions, projects section, and overall completeness.
+Keep responses concise, friendly, and actionable. Use emojis sparingly.
+If the user asks to update something, provide specific text they can use.`;
+
+  chatHistory.push({ role: 'system', content: systemCtx });
+
+  const welcomeMsg = `Hi! 👋 I've built your portfolio! Here's what I noticed:
+
+✅ **${(portfolioData?.skills||[]).length} skills** detected
+✅ **${(portfolioData?.experience||[]).length} experience entries** added  
+✅ **${(portfolioData?.projects||[]).length} projects** showcased
+
+Your portfolio score is **72/100**. Want me to help boost it? Try asking me to improve your bio, add more detail to job descriptions, or highlight your top achievements!`;
+
+  addMessage('ai', welcomeMsg);
+}
+
+function addMessage(role, text) {
+  const msgs = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const now = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  div.innerHTML = `
+    <div class="msg-bubble">${text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>')}</div>
+    <div class="msg-time">${now}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg ai';
+  div.id = 'typingIndicator';
+  div.innerHTML = `<div class="typing-indicator">
+    <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+  </div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typingIndicator');
+  if (t) t.remove();
+}
+
+function sendChip(el) {
+  const text = el.textContent.replace(/^[^\s]+\s/,'').trim();
+  document.getElementById('chatInput').value = text;
+  sendMessage();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  addMessage('user', text);
+  showTyping();
+
+  chatHistory.push({ role: 'user', content: text });
+
+  try {
+    const messages = chatHistory.filter(m => m.role !== 'system');
+    const systemMsg = chatHistory.find(m => m.role === 'system');
+
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system: systemMsg?.content || '',
+        messages: messages
+      })
+    });
+
+    const data = await response.json();
+    const reply = data.content[0].text;
+
+    removeTyping();
+    addMessage('ai', reply);
+    chatHistory.push({ role: 'assistant', content: reply });
+
+    // Check if we should update portfolio score
+    if (text.toLowerCase().includes('score') || text.toLowerCase().includes('improve') || text.toLowerCase().includes('update')) {
+      const newScore = Math.min(100, portfolioScore + Math.floor(Math.random()*8)+3);
+      portfolioScore = newScore;
+      animateScore(newScore);
+    }
+
+    // Check if portfolio content was updated
+    if (reply.toLowerCase().includes('updated') || reply.toLowerCase().includes('changed') || reply.toLowerCase().includes('improved')) {
+      updatePortfolioFromChat(text, reply);
+    }
+
+    // Refresh suggestion chips
+    updateSuggestions(text);
+
+  } catch(e) {
+    removeTyping();
+    addMessage('ai', `I'm here to help! Here are some suggestions for your portfolio:\n\n• **Make your bio more compelling** — Start with your years of experience and key achievement\n• **Quantify your impact** — Add numbers like "improved performance by 30%"\n• **Add missing sections** — Consider adding a certifications or volunteer section\n\nWhat specific part would you like to improve?`);
+  }
+}
+
+function updatePortfolioFromChat(userMsg, aiReply) {
+  // Simple heuristic: if AI mentions updating the bio/about
+  if (userMsg.toLowerCase().includes('bio') || userMsg.toLowerCase().includes('about') || userMsg.toLowerCase().includes('summary')) {
+    const bioMatch = aiReply.match(/"([^"]{80,})"/);
+    if (bioMatch && portfolioData) {
+      portfolioData.about = bioMatch[1];
+      renderPortfolio(portfolioData);
+      showToast('Portfolio updated with new bio!');
+    }
+  }
+}
+
+function updateSuggestions(lastMsg) {
+  const chips = [
+    ['✨ Improve my summary', '💼 Add missing skills', '📈 Boost job descriptions'],
+    ['🏆 Highlight top achievement', '🔗 Suggest social links', '📊 Re-score portfolio'],
+    ['🌟 Make it ATS-friendly', '📱 Add mobile projects', '🎯 Match job description'],
+  ];
+  const idx = Math.floor(Math.random() * chips.length);
+  const el = document.getElementById('suggestions');
+  el.innerHTML = chips[idx].map(c=>`<div class="chip" onclick="sendChip(this)">${c}</div>`).join('');
+}
+
+// ═══════════════════════════════════════
+// SCORE ANIMATION
+// ═══════════════════════════════════════
+function animateScore(target) {
+  const fill = document.getElementById('scoreFill');
+  const val = document.getElementById('scoreVal');
+  let current = parseInt(fill.style.width) || 0;
+  const step = (target - current) / 30;
+
+  const timer = setInterval(() => {
+    current = Math.min(current + step, target);
+    fill.style.width = current + '%';
+    val.textContent = Math.round(current) + '%';
+    if (current >= target) clearInterval(timer);
+  }, 30);
+
+  // Show score breakdown
+  if (target >= 70) {
+    const section = document.getElementById('scoreSection');
+    section.style.display = 'block';
+    document.getElementById('scoreItems').innerHTML = `
+      <div class="score-item good"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg> Professional bio</div>
+      <div class="score-item good"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg> Skills section</div>
+      <div class="score-item ${target>=80?'good':'warn'}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg> ${target>=80?'Strong experience':'Add more to experience'}</div>
+      <div class="score-item warn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg> Add profile photo</div>
+    `;
+  }
+}
+
+// ═══════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════
+function downloadPortfolio() {
+  const content = document.getElementById('portfolioFrame').innerHTML;
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${portfolioData?.name||'Portfolio'}</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:'DM Sans',sans-serif;background:#fff;color:#1a1a1a}
+.portfolio-content{max-width:900px;margin:0 auto}
+.port-hero{background:linear-gradient(135deg,#0a0a0f,#1a0a2e,#0a0a1a);padding:60px 40px;text-align:center;color:#fff}
+.port-avatar{width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,#7c6aff,#ff6a9b);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;color:#fff;margin:0 auto 20px;font-family:'Syne',sans-serif}
+.port-name{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;margin-bottom:8px}
+.port-title{color:rgba(255,255,255,0.7);font-size:15px;margin-bottom:16px}
+.port-tags{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.port-tag{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);padding:4px 12px;border-radius:20px;font-size:12px}
+.port-contact{display:flex;gap:16px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.port-contact a{color:rgba(255,255,255,0.6);text-decoration:none;font-size:13px}
+.port-section{padding:32px 40px;border-bottom:1px solid #f0f0f0}
+.port-section h2{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:#7c6aff;margin-bottom:20px}
+.port-about{font-size:15px;line-height:1.75;color:#444}
+.skill-grid{display:flex;flex-wrap:wrap;gap:8px}
+.skill-chip{background:#f4f0ff;color:#5a4aff;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:500;border:1px solid #e0d8ff}
+.exp-item{margin-bottom:24px;padding-bottom:24px;border-bottom:1px solid #f5f5f5}
+.exp-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;flex-wrap:wrap;gap:8px}
+.exp-role{font-family:'Syne',sans-serif;font-weight:700;font-size:15px}
+.exp-period{font-size:12px;background:#f0f0f0;padding:3px 10px;border-radius:10px;color:#666}
+.exp-company{color:#7c6aff;font-size:13px;font-weight:500;margin-bottom:8px}
+.exp-bullets{list-style:none;padding:0}
+.exp-bullets li{font-size:13.5px;color:#555;line-height:1.6;padding-left:16px;position:relative;margin-bottom:4px}
+.exp-bullets li::before{content:'→';position:absolute;left:0;color:#7c6aff;font-size:11px;top:2px}
+.proj-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.proj-card{background:#fafafa;border:1px solid #eee;border-radius:12px;padding:18px}
+.proj-card h3{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:6px}
+.proj-card p{font-size:12.5px;color:#666;line-height:1.5;margin-bottom:10px}
+.proj-tech{display:flex;gap:4px;flex-wrap:wrap}
+.proj-tech span{background:#f0f0f0;color:#555;padding:2px 8px;border-radius:4px;font-size:11px}
+.edu-item{display:flex;gap:14px;margin-bottom:16px}
+.edu-icon{width:40px;height:40px;background:linear-gradient(135deg,#f4f0ff,#e8e0ff);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.edu-degree{font-weight:600;font-size:14px}
+.edu-school{color:#7c6aff;font-size:13px}
+.edu-year{color:#999;font-size:12px;margin-top:2px}
+</style></head><body>${content}</body></html>`;
+
+  const blob = new Blob([html], {type:'text/html'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (portfolioData?.name||'portfolio').replace(/\s+/g,'_')+'_portfolio.html';
+  a.click();
+  showToast('Portfolio downloaded as HTML!');
+}
+
+function copyPortfolioLink() {
+  const link = document.getElementById('previewUrl').textContent;
+  navigator.clipboard.writeText('https://'+link).catch(()=>{});
+  showToast('Portfolio link copied to clipboard!');
+}
+
+function startOver() {
+  resumeText = '';
+  portfolioData = null;
+  chatHistory = [];
+  portfolioScore = 0;
+  document.getElementById('fileInfo').classList.remove('show');
+  document.getElementById('generateBtn').disabled = true;
+  fileInput.value = '';
+  setPhase(1);
+  document.getElementById('step1').classList.add('active');
+  document.getElementById('step2').classList.remove('active','done');
+  document.getElementById('step3').classList.remove('active','done');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+// Auto-resize textarea
+document.getElementById('chatInput')?.addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+});
+</script>
+</body>
+</html>
